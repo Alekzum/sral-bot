@@ -67,7 +67,9 @@ export default async function (message) {
   const from = message.from;
   const text = message.text ?? message.caption ?? '';
 
-  if (!from || from.is_bot) return;
+  // Игнорируем ботов и сообщения, отправленные через инлайн-режим любого бота
+  if (!from || from.is_bot || message.via_bot) return;
+
   if (text.startsWith('/top')) return handle_top(message);
   if (/насрал[аио]?/i.test(text)) return handle_sral(message);
 }
