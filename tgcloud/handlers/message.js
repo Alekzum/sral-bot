@@ -1,6 +1,7 @@
 import { api, db, cache, kv } from 'sdk';
 import { sql, eq, desc } from 'sdk/db';
 import { sral } from '../schema.js';
+import { getUsername, getBot } from '../lib/utils.js';
 
 const DEFAULT_COOLDOWN_SEC = 60;
 
@@ -127,7 +128,7 @@ async function handle_admin(message) {
 /** @param {import('sdk').Message} message */
 async function handle_top(message) {
   const chatId = message.chat.id;
-  const me = await api.getMe();
+  const username = await getUsername();
 
   const rows = await db.select().from(sral)
     .where(eq(sral.chatId, chatId))
@@ -146,7 +147,7 @@ async function handle_top(message) {
       inline_keyboard: [[
         {
           text: '📊 Открыть Mini App',
-          url: `https://t.me/{me.username}?startapp=${chatId}`,
+          url: `https://t.me/${username}?startapp=${chatId}`,
         },
       ]],
     },
@@ -193,25 +194,25 @@ async function handle_sral(message) {
 async function handle_start(message) {
   const chatId = message.chat.id;
   const isPrivate = message.chat.type === 'private';
-  const me = await api.getMe();
+  const { username, id } = await getBot();
 
   const text = [
     '💩 <b>Бот-счётчик на базе Telegram Serverless</b>',
     '',
     '<b>Как пользоваться:</b>',
     '• В группе: напиши сообщение с триггером, и бот запишет результат в таблицу чата.',
-    `• В любом чате: введи <code>@${me.username}</code> в поле ввода или нажми кнопку ниже.`,
+    `• В любом чате: введи <code>@${username}</code> в поле ввода или нажми кнопку ниже.`,
     '• Команда <code>/top</code> — показать лидеров текущего чата.',
   ].join('\n');
 
   const appButton = isPrivate
     ? {
       text: '📊 Открыть таблицу лидеров',
-      web_app: { url: `https://app${me.id}.tgcloud.ai/` },
+      web_app: { url: `https://app${id}.tgcloud.ai/` },
     }
     : {
       text: '📊 Открыть топ этого чата',
-      url: `https://t.me{me.username}?startapp=${chatId}`,
+      url: `https://t.me/${username}?startapp=${chatId}`,
     };
 
   const inlineButton = {
