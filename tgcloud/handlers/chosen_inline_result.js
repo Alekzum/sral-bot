@@ -14,7 +14,7 @@ export default async function (chosen, ctx) {
     const key = `inline:${from.id}`;
 
     await db.insert(sral)
-        .values({ key, chatId: 1, userId: from.id, name, count: 1 })
+        .values({ key, chatId: 0, userId: from.id, name, count: 1 })
         .onConflictDoUpdate({
             target: sral.key,
             set: { count: sql`${sral.count} + 1`, name },

@@ -181,10 +181,20 @@ async function handle_sral(message) {
     })
     .returning();
 
+  const username = await getUsername();
+  const appLink = `https://t.me/${username}?startapp=${chatId}`;
   return api.sendMessage({
     chat_id: chatId,
     text: `${row.name} насрал ${row.count}-й раз`,
     reply_to_message_id: message.message_id,
+    reply_markup: {
+      inline_keyboard: [[
+        {
+          text: '📊 Топ чата',
+          url: appLink,
+        },
+      ]],
+    },
   });
 }
 
