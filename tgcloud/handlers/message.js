@@ -2,27 +2,20 @@ import { api, db } from 'sdk';
 import { sql, eq, desc } from 'sdk/db';
 import { sral } from '../schema.js';
 
-export default async function (message) {
-  const chatId = message.chat.id;
-  const from = message.from;
-  const text = message.text ?? '';
-  if (!from || from.is_bot) return;
-
-  if (text.startsWith('/top')) {
-    const rows = await db.select().from(sral)
-      .where(eq(sral.chatId, chatId))
-      .orderBy(desc(sral.count))
-      .limit(10)
-      .all();
-    if (!rows.length) {
-      return api.sendMessage({ chat_id: chatId, text: 'пока никто не насрал' });
-    }
-    const lines = rows.map((r, i) => `${i + 1}. ${r.name ?? r.userId} — ${r.count}`);
-    return api.sendMessage({ chat_id: chatId, text: 'топ насравших:\n' + lines.join('\n') });
+async function handle_top(message) {
+  const rows = await db.select().from(sral)
+    .where(eq(sral.chatId, chatId))
+    .orderBy(desc(sral.count))
+    .limit(10)
+    .all();
+  if (!rows.length) {
+    return api.sendMessage({ chat_id: chatId, text: 'пока никто не насрал' });
   }
+  const lines = rows.map((r, i) => `${i + 1}. ${r.name ?? r.userId} — ${r.count}`);
+  return api.sendMessage({ chat_id: chatId, text: 'топ насравших:\n' + lines.join('\n') });
+}
 
-  if (!/насрал/i.test(text)) return;
-
+async function handle_sral(message) {
   const name = from.first_name ?? from.username ?? String(from.id);
   const key = `${chatId}:${from.id}`;
   const res = await db.insert(sral)
@@ -40,4 +33,15 @@ export default async function (message) {
     text: `${row.name} насрал ${row.count}-й раз`,
     reply_to_message_id: message.message_id,
   });
+}
+
+export default async function (message) {
+  const chatId = message.chat.id;
+  const from = message.from;
+  const text = message.text ?? '';
+  if (!from || from.is_bot) return;
+
+  if (text.startsWith('/top')) { await handle_top(message) };
+
+  if (/насрал/i.test(text)) { await handle_sral(message) };
 }
