@@ -1,12 +1,18 @@
 {
     "compilerOptions": {
+        "target": "ESNext",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "target": "ESNext",
-        "checkJs": true
+        "checkJs": true,
+        "strictNullChecks": true,
+        "noEmit": true
     },
     "include": [
         "tgcloud/**/*",
         "tgcloud.d.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        ".tgcloud"
     ]
 }

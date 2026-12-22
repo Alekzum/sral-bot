@@ -1,11 +1,26 @@
 {
-  // To host a Mini App, uncomment and set "source" to its build output folder:
-  // "static": {
-  //   "source": "dist"
-  // },
-  // Run a task (tgcloud/tasks/<name>.js) on a schedule: cron, 5 fields, UTC.
-  // "schedules": {
-  //   "daily-digest": { "task": "digest", "cron": "0 6 * * *" }
-  // },
-  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
+  // # Mini App (фронтенд)
+  // Укажи папку со сборкой (например, "dist" для Vite), чтобы задеплоить интерфейс.
+  // Если фронтенда нет, поставь false или закомментируй блок.
+  "static": false,
+  /*
+  "static": {
+    "source": "dist",
+    "spa": true // отдавать index.html для клиентского роутинга
+  },
+  */
+  // # Расписания (Cron)
+  // Внимание: блок schedules описывает ПОЛНЫЙ набор расписаний.
+  // Если блок указан, при push платформа удалит задеплоенные расписания, которых здесь нет.
+  // Время всегда в UTC, минимум — раз в минуту (5 полей).
+  "schedules": {
+    /*
+    "weekly-reset": {
+      "task": "resetTop",          // имя файла из tgcloud/tasks/resetTop.js
+      "cron": "0 0 * * MON",       // каждый понедельник в 00:00 UTC
+      "input": { "notify": true }, // опциональный JSON для задачи
+      "enabled": true
+    }
+    */
+  }
 }
