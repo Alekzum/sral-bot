@@ -159,8 +159,14 @@
                     return;
                 }
                 state = data;
-                render();
+                // Если открыли из лички (без chatId), сразу переключаем на глобальный топ
+                if (!data.hasChat) {
+                    switchTab('global');
+                } else {
+                    render();
+                }
             });
+
         }
     </script>
 </body>
