@@ -187,6 +187,45 @@ async function handle_sral(message) {
   });
 }
 
+/**
+ * @param {import('sdk').Message} message
+ */
+async function handle_start(message) {
+  const chatId = message.chat.id;
+  const isPrivate = message.chat.type === 'private';
+  const me = await api.getMe();
+
+  const text = [
+    '💩 <b>Бот-счётчик на базе Telegram Serverless</b>',
+    '',
+    '<b>Как пользоваться:</b>',
+    '• В группе: напиши сообщение с триггером, и бот запишет результат в таблицу чата.',
+    '• В любом чате: введи <code>@' + me.username + '</code> в поле ввода, чтобы засчитать или похвастаться статой через инлайн.',
+    '• Команда <code>/top</code> — показать лидеров текущего чата.',
+  ].join('\n');
+
+  // В личке открываем Mini App через web_app, в группе — через startapp-ссылку
+  const button = isPrivate
+    ? {
+      text: '📊 Открыть таблицу лидеров',
+      web_app: { url: `https://app${me.id}.tgcloud.ai/` },
+    }
+    : {
+      text: '📊 Открыть топ этого чата',
+      url: `https://t.me{me.username}?startapp=${chatId}`,
+    };
+
+  return api.sendMessage({
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    reply_markup: {
+      inline_keyboard: [[button]],
+    },
+  });
+}
+
+
 /** @param {import('sdk').Message} message */
 export default async function (message) {
   const from = message.from;
@@ -195,6 +234,7 @@ export default async function (message) {
   // Игнорируем ботов и сообщения, отправленные через инлайн-режим любого бота
   if (!from || from.is_bot || message.via_bot) return;
 
+  if (text.startsWith('/start') || text.startsWith('/help')) return handle_start(message);
   if (text.startsWith('/admin')) return handle_admin(message);
   if (text.startsWith('/top')) return handle_top(message);
   if (/насрал[аио]?/i.test(text)) return handle_sral(message);
