@@ -29,7 +29,7 @@ async function handle_sral(message) {
     .run();
   const row = res.rows?.[0] ?? res[0];
 
-  await api.sendMessage({
+  return await api.sendMessage({
     chat_id: chatId,
     text: `${row.name} насрал ${row.count}-й раз`,
     reply_to_message_id: message.message_id,
@@ -42,4 +42,5 @@ export default async function (message) {
   if (!from || from.is_bot) return;
   if (text.startsWith('/top')) return await handle_top(message);
   if (/насрал/i.test(text)) return await handle_sral(message);
+  return "no filters matched";
 }
