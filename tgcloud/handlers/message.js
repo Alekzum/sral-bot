@@ -1,4 +1,4 @@
-import { api, db} from 'sdk';
+import { api, db } from 'sdk';
 import { sql, eq, desc } from 'sdk/db';
 import { sral } from '../schema.js';
 
@@ -25,15 +25,13 @@ async function handle_sral(message) {
 
   const name = from.first_name ?? from.username ?? String(from.id);
   const key = `${chatId}:${from.id}`;
-  const res = await db.insert(sral)
+  const [row] = await db.insert(sral)
     .values({ key, chatId, userId: from.id, name, count: 1 })
     .onConflictDoUpdate({
       target: sral.key,
       set: { count: sql`${sral.count} + 1`, name },
     })
-    .returning()
-    .run();
-  const row = res.rows?.[0] ?? res[0];
+    .returning();
 
   return await api.sendMessage({
     chat_id: chatId,
