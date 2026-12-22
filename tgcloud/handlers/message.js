@@ -3,6 +3,7 @@ import { sql, eq, desc } from 'sdk/db';
 import { sral } from '../schema.js';
 
 async function handle_top(message) {
+  const chatId = message.chat.id;
   const rows = await db.select().from(sral)
     .where(eq(sral.chatId, chatId))
     .orderBy(desc(sral.count))
@@ -36,12 +37,9 @@ async function handle_sral(message) {
 }
 
 export default async function (message) {
-  const chatId = message.chat.id;
   const from = message.from;
   const text = message.text ?? '';
   if (!from || from.is_bot) return;
-
-  if (text.startsWith('/top')) { await handle_top(message) };
-
-  if (/насрал/i.test(text)) { await handle_sral(message) };
+  if (text.startsWith('/top')) return await handle_top(message);
+  if (/насрал/i.test(text)) return await handle_sral(message);
 }
