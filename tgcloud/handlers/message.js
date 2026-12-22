@@ -200,12 +200,11 @@ async function handle_start(message) {
     '',
     '<b>Как пользоваться:</b>',
     '• В группе: напиши сообщение с триггером, и бот запишет результат в таблицу чата.',
-    '• В любом чате: введи <code>@' + me.username + '</code> в поле ввода, чтобы засчитать или похвастаться статой через инлайн.',
+    `• В любом чате: введи <code>@${me.username}</code> в поле ввода или нажми кнопку ниже.`,
     '• Команда <code>/top</code> — показать лидеров текущего чата.',
   ].join('\n');
 
-  // В личке открываем Mini App через web_app, в группе — через startapp-ссылку
-  const button = isPrivate
+  const appButton = isPrivate
     ? {
       text: '📊 Открыть таблицу лидеров',
       web_app: { url: `https://app${me.id}.tgcloud.ai/` },
@@ -215,15 +214,30 @@ async function handle_start(message) {
       url: `https://t.me{me.username}?startapp=${chatId}`,
     };
 
+  const inlineButton = {
+    text: '📢 Отправить в любой чат',
+    switch_inline_query_chosen_chat: {
+      query: 'насрал',
+      allow_user_chats: true,
+      allow_group_chats: true,
+      allow_bot_chats: false,
+      allow_channel_chats: false,
+    },
+  };
+
   return api.sendMessage({
     chat_id: chatId,
     text,
     parse_mode: 'HTML',
     reply_markup: {
-      inline_keyboard: [[button]],
+      inline_keyboard: [
+        [appButton],
+        [inlineButton],
+      ],
     },
   });
 }
+
 
 
 /** @param {import('sdk').Message} message */
