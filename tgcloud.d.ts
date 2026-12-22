@@ -61,6 +61,51 @@ declare module 'sdk' {
         [key: string]: any;
     }
 
+    export interface InlineQuery {
+        id: string;
+        from: User;
+        query: string;
+        offset: string;
+        chat_type?: 'sender' | 'private' | 'group' | 'supergroup' | 'channel';
+        location?: {
+            latitude: number;
+            longitude: number;
+        };
+        [key: string]: any;
+    }
+
+    export interface ChosenInlineResult {
+        result_id: string;
+        from: User;
+        location?: {
+            latitude: number;
+            longitude: number;
+        };
+        inline_message_id?: string;
+        query: string;
+        [key: string]: any;
+    }
+
+    export interface InlineQueryResultArticle {
+        type: 'article';
+        id: string;
+        title: string;
+        input_message_content: {
+            message_text: string;
+            parse_mode?: 'MarkdownV2' | 'HTML' | 'Markdown';
+            entities?: MessageEntity[];
+            link_preview_options?: Record<string, any>;
+        };
+        reply_markup?: Record<string, any>;
+        url?: string;
+        description?: string;
+        thumbnail_url?: string;
+        thumbnail_width?: number;
+        thumbnail_height?: number;
+    }
+
+    export type InlineQueryResult = InlineQueryResultArticle | Record<string, any>;
+
     export interface Update {
         update_id: number;
         message?: Message;
@@ -68,7 +113,8 @@ declare module 'sdk' {
         channel_post?: Message;
         edited_channel_post?: Message;
         callback_query?: CallbackQuery;
-        inline_query?: any;
+        inline_query?: InlineQuery;
+        chosen_inline_result?: ChosenInlineResult;
         [key: string]: any;
     }
 
@@ -194,6 +240,18 @@ declare module 'sdk' {
             url?: string;
             cache_time?: number;
         }): Promise<boolean>;
+        answerInlineQuery(params: {
+            inline_query_id: string;
+            results: InlineQueryResult[];
+            cache_time?: number;
+            is_personal?: boolean;
+            next_offset?: string;
+            button?: {
+                text: string;
+                web_app?: { url: string };
+                start_parameter?: string;
+            };
+        }): Promise<boolean>;
         getMe(): Promise<User>;
         getFileContent(file: string | { file_id: string }): Promise<Uint8Array>;
         getFileStream(file: string | { file_id: string }): Promise<FileStream>;
@@ -269,9 +327,9 @@ declare module 'sdk' {
 
     export interface KvStore extends CacheStore {
         get<T = any>(key: string, options?: { consistent?: boolean }): Promise<T | null>;
-        get<T = any>(key: string, options: { consistent?: boolean; bigint: true }): Promise<T | bigint | null>;
+        get<T = any>(key: string, options?: { consistent?: boolean; bigint: true }): Promise<T | bigint | null>;
         getMany<T = any>(keys: string[], options?: { consistent?: boolean }): Promise<(T | null)[]>;
-        getMany<T = any>(keys: string[], options: { consistent?: boolean; bigint: true }): Promise<(T | bigint | null)[]>;
+        getMany<T = any>(keys: string[], options?: { consistent?: boolean; bigint: true }): Promise<(T | bigint | null)[]>;
         list(options?: {
             prefix?: string;
             limit?: number;
@@ -305,46 +363,41 @@ declare module 'sdk' {
         lastInsertRowid: number;
         rows: Record<string, any>[];
     }
-
     export interface ReturningBuilder<T = any> extends PromiseLike<T[]> {
         all(): Promise<T[]>;
         get(): Promise<T | null>;
         values(): Promise<any[][]>;
         run(): Promise<T[]>;
     }
-
     export interface SelectBuilder<T = any> extends PromiseLike<T[]> {
-        from(table: any): SelectBuilder<T>;
-        where(...conditions: any[]): SelectBuilder<T>;
-        orderBy(...columns: any[]): SelectBuilder<T>;
-        limit(count: number): SelectBuilder<T>;
-        offset(count: number): SelectBuilder<T>;
-        groupBy(...columns: any[]): SelectBuilder<T>;
-        having(condition: any): SelectBuilder<T>;
-        distinct(): SelectBuilder<T>;
+        from(table: any): SelectBuilder;
+        where(...conditions: any[]): SelectBuilder;
+        orderBy(...columns: any[]): SelectBuilder;
+        limit(count: number): SelectBuilder;
+        offset(count: number): SelectBuilder;
+        groupBy(...columns: any[]): SelectBuilder;
+        having(condition: any): SelectBuilder;
+        distinct(): SelectBuilder;
         all(): Promise<T[]>;
         get(): Promise<T | null>;
         values(): Promise<any[][]>;
     }
-
-    export interface InsertBuilder<T = any> extends PromiseLike<RunResult> {
-        values(data: Record<string, any> | Record<string, any>[]): InsertBuilder<T>;
-        onConflictDoNothing(config?: { target?: any }): InsertBuilder<T>;
+    export interface InsertBuilder<T = any> extends PromiseLike {
+        values(data: Record<string, any> | Record<string, any>[]): InsertBuilder;
+        onConflictDoNothing(config?: { target?: any }): InsertBuilder;
         onConflictDoUpdate(config: {
             target: any;
             set: Record<string, any>;
-        }): InsertBuilder<T>;
-        returning(fields?: Record<string, any>): ReturningBuilder<T>;
-        run(): Promise<RunResult>;
+        }): InsertBuilder;
+        returning(fields?: Record<string, any>): ReturningBuilder;
+        run(): Promise;
     }
-
-    export interface UpdateBuilder<T = any> extends PromiseLike<RunResult> {
-        set(data: Record<string, any>): UpdateBuilder<T>;
-        where(...conditions: any[]): UpdateBuilder<T>;
-        returning(fields?: Record<string, any>): ReturningBuilder<T>;
-        run(): Promise<RunResult>;
+    export interface UpdateBuilder<T = any> extends PromiseLike {
+        set(data: Record<string, any>): UpdateBuilder;
+        where(...conditions: any[]): UpdateBuilder;
+        returning(fields?: Record<string, any>): ReturningBuilder;
+        run(): Promise;
     }
-
     export interface DeleteBuilder<T = any> extends PromiseLike {
         where(...conditions: any[]): DeleteBuilder;
         returning(fields?: Record<string, any>): ReturningBuilder;

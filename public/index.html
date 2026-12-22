@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Таблица лидеров</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org"></script>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -15,10 +15,30 @@
             padding: 16px;
         }
 
-        h1 {
-            font-size: 20px;
-            margin: 0 0 16px;
+        .tabs {
+            display: flex;
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            flex: 1;
             text-align: center;
+            padding: 8px 0;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--tg-theme-hint-color, #888888);
+            transition: 0.15s;
+        }
+
+        .tab.active {
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
 
         .card {
@@ -77,7 +97,11 @@
 </head>
 
 <body>
-    <h1>💩 Топ лидеров</h1>
+    <div class="tabs">
+        <div id="tab-chat" class="tab active" onclick="switchTab('chat')">💩 Этот чат</div>
+        <div id="tab-global" class="tab" onclick="switchTab('global')">🌍 Глобальный топ</div>
+    </div>
+
     <div id="app" class="card">
         <div class="empty">Загрузка...</div>
     </div>
@@ -89,22 +113,19 @@
 
         const app = document.getElementById('app');
         const startParam = tg.initDataUnsafe?.start_param;
+        let state = { currentUserId: 0, chatLeaders: [], globalLeaders: [] };
+        let currentTab = 'chat';
 
-        // Вызываем наш endpoint tgcloud/endpoints/getLeaderboard.js
-        tg.Serverless.call('getLeaderboard', { chatId: Number(startParam) || 0 }, (err, data) => {
-            if (err) {
-                app.innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+        function render() {
+            const list = currentTab === 'chat' ? state.chatLeaders : state.globalLeaders;
+            if (!list || list.length === 0) {
+                app.innerHTML = `<div class="empty">Пока пусто 🤷‍♂️</div>`;
                 return;
             }
 
-            if (!data.leaders || data.leaders.length === 0) {
-                app.innerHTML = `<div class="empty">В этом чате пока чисто 🤷‍♂️</div>`;
-                return;
-            }
-
-            app.innerHTML = data.leaders.map((item, idx) => {
+            app.innerHTML = list.map((item, idx) => {
                 const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-                const isMe = item.userId === data.currentUserId ? 'me' : '';
+                const isMe = item.userId === state.currentUserId ? 'me' : '';
                 const safeName = (item.name || String(item.userId))
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
@@ -118,6 +139,22 @@
           </div>
         `;
             }).join('');
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-chat').classList.toggle('active', tab === 'chat');
+            document.getElementById('tab-global').classList.toggle('active', tab === 'global');
+            render();
+        }
+
+        tg.Serverless.call('getLeaderboard', { chatId: Number(startParam) || 0 }, (err, data) => {
+            if (err) {
+                app.innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+                return;
+            }
+            state = data;
+            render();
         });
     </script>
 </body>
