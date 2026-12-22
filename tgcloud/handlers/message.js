@@ -5,17 +5,33 @@ import { sral } from '../schema.js';
 /** @param {import('sdk').Message} message */
 async function handle_top(message) {
   const chatId = message.chat.id;
+  // Получаем username бота
+  const me = await api.getMe();
+
   const rows = await db.select().from(sral)
     .where(eq(sral.chatId, chatId))
     .orderBy(desc(sral.count))
     .limit(10)
     .all();
-  if (!rows.length) {
-    return api.sendMessage({ chat_id: chatId, text: 'пока никто не насрал' });
-  }
-  const lines = rows.map((r, i) => `${i + 1}. ${r.name ?? r.userId} — ${r.count}`);
-  return api.sendMessage({ chat_id: chatId, text: 'топ насравших:\n' + lines.join('\n') });
+
+  const text = rows.length
+    ? 'топ насравших:\n' + rows.map((r, i) => `${i + 1}. ${r.name ?? r.userId} — ${r.count}`).join('\n')
+    : 'пока никто не насрал';
+
+  return api.sendMessage({
+    chat_id: chatId,
+    text,
+    reply_markup: {
+      inline_keyboard: [[
+        {
+          text: '📊 Открыть таблицу в Mini App',
+          url: `https://t.me/${me.username}?startapp=${chatId}`
+        }
+      ]]
+    }
+  });
 }
+
 
 /** @param {import('sdk').Message} message */
 async function handle_sral(message) {

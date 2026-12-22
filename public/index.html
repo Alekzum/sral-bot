@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Таблица лидеров</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            margin: 0;
+            padding: 16px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0 0 16px;
+            text-align: center;
+        }
+
+        .card {
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+        }
+
+        .row:last-child {
+            border-bottom: none;
+        }
+
+        .row.me {
+            background-color: rgba(51, 144, 236, 0.12);
+            font-weight: 600;
+        }
+
+        .rank {
+            width: 28px;
+            color: var(--tg-theme-hint-color, #888888);
+            font-weight: 600;
+        }
+
+        .name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding-right: 12px;
+        }
+
+        .count {
+            font-weight: 700;
+            color: var(--tg-theme-button-color, #3390ec);
+        }
+
+        .empty,
+        .error {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--tg-theme-hint-color, #888888);
+        }
+
+        .error {
+            color: #e53935;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>💩 Топ лидеров</h1>
+    <div id="app" class="card">
+        <div class="empty">Загрузка...</div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        const app = document.getElementById('app');
+        const startParam = tg.initDataUnsafe?.start_param;
+
+        // Вызываем наш endpoint tgcloud/endpoints/getLeaderboard.js
+        tg.Serverless.call('getLeaderboard', { chatId: Number(startParam) || 0 }, (err, data) => {
+            if (err) {
+                app.innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+                return;
+            }
+
+            if (!data.leaders || data.leaders.length === 0) {
+                app.innerHTML = `<div class="empty">В этом чате пока чисто 🤷‍♂️</div>`;
+                return;
+            }
+
+            app.innerHTML = data.leaders.map((item, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+                const isMe = item.userId === data.currentUserId ? 'me' : '';
+                const safeName = (item.name || String(item.userId))
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+
+                return `
+          <div class="row ${isMe}">
+            <span class="rank">${medal}</span>
+            <span class="name">${safeName}</span>
+            <span class="count">${item.count}</span>
+          </div>
+        `;
+            }).join('');
+        });
+    </script>
+</body>
+
+</html>
