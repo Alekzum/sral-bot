@@ -1,6 +1,5 @@
-import { db, EndpointError } from "sdk";
-import { eq, desc, sql } from "sdk/db";
-import { sral } from "../schema.js";
+import { EndpointError } from "sdk";
+import { getChatLeaderboard, getGlobalLeaderboard } from "../lib/stats.js";
 
 /**
  * @param {{ chatId?: number }} input
@@ -17,39 +16,20 @@ export default async function (input, ctx) {
   // Если Mini App открыт из группы, здесь будет отрицательный ID группы.
   // Если открыт из лички или кнопки без startapp — будет 0.
   const chatId = Number(input.chatId) || Number(ctx.initData.start_param) || 0;
+  const hasChat = chatId !== 0;
 
-  // 1. Топ конкретного чата (если chatId передан)
-  const chatLeaders =
-    chatId !== 0
-      ? await db
-          .select({
-            userId: sral.userId,
-            name: sral.name,
-            count: sral.count,
-          })
-          .from(sral)
-          .where(eq(sral.chatId, chatId))
-          .orderBy(desc(sral.count))
-          .limit(20)
-          .all()
-      : [];
-
-  // 2. Глобальный топ — используем сырой SQL с сортировкой по алиасу total
-  const globalLeaders = await db.all(sql`
-    SELECT
-      user_id AS userId,
-      MAX(name) AS name,
-      SUM(count) AS count
-    FROM sral
-    GROUP BY user_id
-    ORDER BY count DESC
-    LIMIT 20
-  `);
+  const [chatData, globalData] = await Promise.all([
+    hasChat ? getChatLeaderboard(user, chatId) : Promise.resolve(null),
+    getGlobalLeaderboard(user),
+  ]);
 
   return {
     currentUserId: user.id,
-    hasChat: chatId !== 0,
-    chatLeaders,
-    globalLeaders,
+    hasChat,
+    chatLeaders: chatData ? chatData.leaders : [],
+    globalLeaders: globalData.leaders,
+    myChatRank: chatData ? chatData.myRank : null,
+    myGlobalRank: globalData.myRank,
   };
 }
+
